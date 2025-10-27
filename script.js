@@ -1,16 +1,9 @@
 // script.js - Laundry Services Web App
-// NOTE: Replace the EmailJS values below with your own keys before deploying:
-// 1) emailjs.init('YOUR_EMAILJS_USER_ID');
-// 2) service_id and template_id in sendBookingEmail function.
-
 document.addEventListener('DOMContentLoaded', () => {
-  // Initialize EmailJS (replace with your user id)
   if(window.emailjs){
-    // TODO: replace with your EmailJS user/public key
     emailjs.init('heS3W2-S45UonryLR');
   }
 
-  // Sample services data
   const services = [
     { id: 's1', name: 'Wash & Fold (per kg)', price: 60 },
     { id: 's2', name: 'Dry Cleaning (per item)', price: 120 },
@@ -27,11 +20,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const bookingMsg = document.getElementById('bookingMsg');
   const bookScrollBtn = document.getElementById('bookScrollBtn');
 
-  // Cart state
   const cart = {};
 
-  // Render services
-  function renderServices(){
+  // Render services with one button visible at a time
+  function renderServices() {
     serviceList.innerHTML = '';
     services.forEach(s => {
       const div = document.createElement('div');
@@ -44,15 +36,14 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="service-actions">
           <button data-id="${s.id}" class="add-btn">Add Item</button>
-          <button data-id="${s.id}" class="remove-btn">Remove</button>
+          <button data-id="${s.id}" class="remove-btn" style="display:none;">Remove</button>
         </div>
       `;
       serviceList.appendChild(div);
     });
   }
 
-  // Update cart UI
-  function updateCartUI(){
+  function updateCartUI() {
     const keys = Object.keys(cart);
     if(keys.length === 0){
       cartItemsEl.textContent = 'No items added.';
@@ -74,36 +65,44 @@ document.addEventListener('DOMContentLoaded', () => {
     totalAmountEl.textContent = total;
   }
 
-  // Add / Remove handlers
+  // Add / Remove handlers with visibility toggle
   serviceList.addEventListener('click', (e) => {
     const addBtn = e.target.closest('.add-btn');
     const remBtn = e.target.closest('.remove-btn');
+
     if(addBtn){
       const id = addBtn.dataset.id;
       const svc = services.find(s => s.id === id);
       if(!cart[id]) cart[id] = { ...svc, qty: 0 };
       cart[id].qty += 1;
       updateCartUI();
-    } else if(remBtn){
+
+      // hide add, show remove
+      addBtn.style.display = 'none';
+      addBtn.parentElement.querySelector('.remove-btn').style.display = 'inline-block';
+    }
+    else if(remBtn){
       const id = remBtn.dataset.id;
       if(cart[id]){
         cart[id].qty -= 1;
-        if(cart[id].qty <= 0) delete cart[id];
+        if(cart[id].qty <= 0){
+          delete cart[id];
+          // show add, hide remove
+          remBtn.style.display = 'none';
+          remBtn.parentElement.querySelector('.add-btn').style.display = 'inline-block';
+        }
         updateCartUI();
       }
     }
   });
 
-  // Book Scroll
   bookScrollBtn.addEventListener('click', () => {
     document.querySelector('#services').scrollIntoView({behavior:'smooth'});
   });
 
-  // Booking form submit
   bookingForm.addEventListener('submit', (e) => {
     e.preventDefault();
     bookingMsg.textContent = '';
-    // validate cart
     const cartKeys = Object.keys(cart);
     if(cartKeys.length === 0){
       bookingMsg.style.color = 'crimson';
@@ -113,10 +112,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const fullName = document.getElementById('fullName').value.trim();
     const email = document.getElementById('email').value.trim();
     const phone = document.getElementById('phone').value.trim();
-    // build order detail string
     const details = cartKeys.map(k => `${cart[k].name} x ${cart[k].qty} (₹${cart[k].price})`).join('; ');
     orderDetailsInput.value = details;
-    // Prepare template params
+
     const templateParams = {
       full_name: fullName,
       email: email,
@@ -125,15 +123,17 @@ document.addEventListener('DOMContentLoaded', () => {
       total: totalAmountEl.textContent
     };
 
-    // Send email using EmailJS
     sendBookingEmail(templateParams)
       .then(() => {
         bookingMsg.style.color = 'green';
         bookingMsg.textContent = 'Thank you For Booking the Service! We will get back to you soon!';
-        // reset cart & form after booking
         Object.keys(cart).forEach(k => delete cart[k]);
         updateCartUI();
         bookingForm.reset();
+
+        // After booking, show all Add buttons again and hide Remove buttons
+        document.querySelectorAll('.add-btn').forEach(b => b.style.display = 'inline-block');
+        document.querySelectorAll('.remove-btn').forEach(b => b.style.display = 'none');
       })
       .catch((err) => {
         console.error('Email send error:', err);
@@ -142,7 +142,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
   });
 
-  // Newsletter subscribe handler (local-only demo)
   const newsletterForm = document.getElementById('newsletterForm');
   const nlMsg = document.getElementById('nlMsg');
   newsletterForm.addEventListener('submit', (e) => {
@@ -152,9 +151,7 @@ document.addEventListener('DOMContentLoaded', () => {
     newsletterForm.reset();
   });
 
-  // function to send booking email via EmailJS
   function sendBookingEmail(templateParams){
-    // Replace these with your EmailJS service/template IDs
     const service_id = 'service_szs2mr9';
     const template_id = 'template_yc0vcao';
     if(!window.emailjs || service_id.startsWith('YOUR_')){
@@ -163,15 +160,12 @@ document.addEventListener('DOMContentLoaded', () => {
     return emailjs.send(service_id, template_id, templateParams);
   }
 
-  // initial render
   renderServices();
   updateCartUI();
 
-  // simple nav-toggle for mobile
   const navToggle = document.querySelector('.nav-toggle');
   navToggle.addEventListener('click', () => {
     const nav = document.querySelector('.nav-links');
-    if(nav.style.display === 'flex') nav.style.display = 'none';
-    else nav.style.display = 'flex';
+    nav.style.display = nav.style.display === 'flex' ? 'none' : 'flex';
   });
 });
